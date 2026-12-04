@@ -2,9 +2,12 @@ package com.udc.redaeroportuaria.geografico;
 
 import com.udc.redaeroportuaria.modelo.NodoUbicacion;
 import com.udc.redaeroportuaria.modelo.TipoUbicacion;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.Queue;
 
 /**
  * Arbol general que organiza geograficamente las ubicaciones aeroportuarias
@@ -186,6 +189,77 @@ public class ArbolGeograficoAeropuertos {
             maximaAlturaHijo = Math.max(maximaAlturaHijo, calcularAlturaNodo(hijo));
         }
         return 1 + maximaAlturaHijo;
+    }
+
+    /**
+     * Ejecuta un recorrido en profundidad (DFS preorden) sobre toda la jerarquia geografica.
+     * Visita cada ubicacion y desciende completamente por cada rama antes de pasar a la siguiente.
+     */
+    public List<NodoUbicacion> recorridoProfundidad() {
+        List<NodoUbicacion> visitados = new ArrayList<>();
+        recorrerDfsRecursivo(raiz, visitados);
+        return Collections.unmodifiableList(visitados);
+    }
+
+    private void recorrerDfsRecursivo(NodoUbicacion actual, List<NodoUbicacion> visitados) {
+        visitados.add(actual);
+        for (NodoUbicacion hijo : actual.getHijos()) {
+            recorrerDfsRecursivo(hijo, visitados);
+        }
+    }
+
+    /**
+     * Ejecuta un recorrido por niveles (BFS) utilizando una cola FIFO.
+     * Visita primero los niveles superiores cercanos a la raiz antes de descender.
+     */
+    public List<NodoUbicacion> recorridoPorNiveles() {
+        List<NodoUbicacion> visitados = new ArrayList<>();
+        Queue<NodoUbicacion> cola = new ArrayDeque<>();
+        cola.offer(raiz);
+
+        while (!cola.isEmpty()) {
+            NodoUbicacion actual = cola.poll();
+            visitados.add(actual);
+            for (NodoUbicacion hijo : actual.getHijos()) {
+                cola.offer(hijo);
+            }
+        }
+        return Collections.unmodifiableList(visitados);
+    }
+
+    /**
+     * Genera una representacion textual jerarquica del arbol con ramas visuales y niveles.
+     */
+    public String representarJerarquia() {
+        StringBuilder sb = new StringBuilder();
+        sb.append(raiz).append(" (Nivel 0)\n");
+        List<NodoUbicacion> hijosRaiz = raiz.getHijos();
+        for (int i = 0; i < hijosRaiz.size(); i++) {
+            boolean esUltimo = (i == hijosRaiz.size() - 1);
+            construirRepresentacion(hijosRaiz.get(i), "", esUltimo, 1, sb);
+        }
+        return sb.toString();
+    }
+
+    private void construirRepresentacion(
+            NodoUbicacion nodo,
+            String prefijo,
+            boolean esUltimo,
+            int nivel,
+            StringBuilder sb
+    ) {
+        sb.append(prefijo)
+                .append(esUltimo ? "└── " : "├── ")
+                .append(nodo)
+                .append(" (Nivel ")
+                .append(nivel)
+                .append(")\n");
+
+        String prefijoHijo = prefijo + (esUltimo ? "    " : "│   ");
+        List<NodoUbicacion> hijos = nodo.getHijos();
+        for (int i = 0; i < hijos.size(); i++) {
+            construirRepresentacion(hijos.get(i), prefijoHijo, i == hijos.size() - 1, nivel + 1, sb);
+        }
     }
 
     /**
