@@ -1,13 +1,17 @@
 package com.udc.redaeroportuaria.conexiones;
 
 import com.udc.redaeroportuaria.modelo.Aeropuerto;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Queue;
+import java.util.Set;
 
 /**
  * Grafo dirigido y ponderado que administra las conexiones aereas entre aeropuertos
@@ -168,6 +172,85 @@ public class RedConexionesAereas {
             }
         }
         return entradas;
+    }
+
+    /**
+     * Ejecuta el recorrido en amplitud (BFS) agrupado por niveles de distancia en saltos
+     * respecto al aeropuerto inicial.
+     *
+     * @param origen codigo IATA del aeropuerto de partida
+     * @return mapa ordenado nivel -> lista de codigos IATA alcanzados en ese nivel
+     */
+    public Map<Integer, List<String>> recorrerPorAmplitudPorNiveles(String origen) {
+        String codOrigen = normalizarCodigo(origen);
+        if (codOrigen == null || !aeropuertos.containsKey(codOrigen)) {
+            return Collections.emptyMap();
+        }
+
+        Map<Integer, List<String>> niveles = new LinkedHashMap<>();
+        Queue<String> cola = new ArrayDeque<>();
+        Set<String> visitados = new HashSet<>();
+
+        visitados.add(codOrigen);
+        cola.offer(codOrigen);
+        int nivel = 0;
+
+        while (!cola.isEmpty()) {
+            int tamanoNivel = cola.size();
+            List<String> aeropuertosNivel = new ArrayList<>();
+            for (int i = 0; i < tamanoNivel; i++) {
+                String actual = cola.poll();
+                aeropuertosNivel.add(actual);
+                for (ConexionAerea conexion : adyacencias.get(actual)) {
+                    String vecino = conexion.getCodigoDestino();
+                    if (!visitados.contains(vecino)) {
+                        visitados.add(vecino);
+                        cola.offer(vecino);
+                    }
+                }
+            }
+            niveles.put(nivel, Collections.unmodifiableList(aeropuertosNivel));
+            nivel++;
+        }
+        return Collections.unmodifiableMap(niveles);
+    }
+
+    /**
+     * Ejecuta el recorrido en amplitud (BFS) desde un aeropuerto origen utilizando una cola.
+     */
+    public List<String> recorrerPorAmplitud(String origen) {
+        Map<Integer, List<String>> niveles = recorrerPorAmplitudPorNiveles(origen);
+        List<String> orden = new ArrayList<>();
+        for (List<String> aeropuertosNivel : niveles.values()) {
+            orden.addAll(aeropuertosNivel);
+        }
+        return Collections.unmodifiableList(orden);
+    }
+
+    /**
+     * Ejecuta el recorrido en profundidad (DFS recursivo) desde un aeropuerto origen,
+     * explorando cada ruta hasta agotar sus destinos antes de retroceder.
+     */
+    public List<String> recorrerPorProfundidad(String origen) {
+        String codOrigen = normalizarCodigo(origen);
+        if (codOrigen == null || !aeropuertos.containsKey(codOrigen)) {
+            return Collections.emptyList();
+        }
+        List<String> orden = new ArrayList<>();
+        Set<String> visitados = new HashSet<>();
+        recorrerDfsRecursivo(codOrigen, visitados, orden);
+        return Collections.unmodifiableList(orden);
+    }
+
+    private void recorrerDfsRecursivo(String actual, Set<String> visitados, List<String> orden) {
+        visitados.add(actual);
+        orden.add(actual);
+        for (ConexionAerea conexion : adyacencias.get(actual)) {
+            String vecino = conexion.getCodigoDestino();
+            if (!visitados.contains(vecino)) {
+                recorrerDfsRecursivo(vecino, visitados, orden);
+            }
+        }
     }
 
     /**
