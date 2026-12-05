@@ -4,12 +4,14 @@ import com.udc.redaeroportuaria.modelo.Aeropuerto;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.PriorityQueue;
 import java.util.Queue;
 import java.util.Set;
 
@@ -250,6 +252,167 @@ public class RedConexionesAereas {
             if (!visitados.contains(vecino)) {
                 recorrerDfsRecursivo(vecino, visitados, orden);
             }
+        }
+    }
+
+    /**
+     * Calcula la ruta con menor cantidad de conexiones (tramos/escalas) entre dos aeropuertos
+     * utilizando busqueda en amplitud (BFS) y acumulando su distancia real en kilometros.
+     */
+    public ResultadoRuta consultarRutaMenosEscalas(String origen, String destino) {
+        String codOrigen = normalizarCodigo(origen);
+        String codDestino = normalizarCodigo(destino);
+        ResultadoRuta validacion = validarConsultaRuta(codOrigen, codDestino);
+        if (validacion != null) {
+            return validacion;
+        }
+
+        Queue<String> cola = new ArrayDeque<>();
+        Set<String> visitados = new HashSet<>();
+        Map<String, String> predecesores = new HashMap<>();
+
+        visitados.add(codOrigen);
+        cola.offer(codOrigen);
+        boolean encontrado = false;
+
+        while (!cola.isEmpty() && !encontrado) {
+            String actual = cola.poll();
+            for (ConexionAerea conexion : adyacencias.get(actual)) {
+                String vecino = conexion.getCodigoDestino();
+                if (!visitados.contains(vecino)) {
+                    visitados.add(vecino);
+                    predecesores.put(vecino, actual);
+                    if (vecino.equals(codDestino)) {
+                        encontrado = true;
+                        break;
+                    }
+                    cola.offer(vecino);
+                }
+            }
+        }
+
+        if (!encontrado) {
+            return ResultadoRuta.noEncontrada(
+                    "No existe una ruta aerea conectada desde " + codOrigen + " hasta " + codDestino + "."
+            );
+        }
+
+        List<String> camino = reconstruirCamino(predecesores, codOrigen, codDestino);
+        double distanciaTotal = calcularDistanciaCamino(camino);
+        return ResultadoRuta.encontrada(camino, distanciaTotal, "Ruta con menor numero de conexiones (BFS)");
+    }
+
+    /**
+     * Calcula la ruta de menor distancia acumulada en kilometros entre dos aeropuertos
+     * aplicando el algoritmo de Dijkstra sobre las conexiones dirigidas ponderadas.
+     */
+    public ResultadoRuta calcularRutaMasCorta(String origen, String destino) {
+        String codOrigen = normalizarCodigo(origen);
+        String codDestino = normalizarCodigo(destino);
+        ResultadoRuta validacion = validarConsultaRuta(codOrigen, codDestino);
+        if (validacion != null) {
+            return validacion;
+        }
+
+        Map<String, Double> distancias = new HashMap<>();
+        Map<String, String> predecesores = new HashMap<>();
+        Set<String> procesados = new HashSet<>();
+        PriorityQueue<DistanciaAeropuerto> colaPrioridad = new PriorityQueue<>();
+
+        for (String codigo : aeropuertos.keySet()) {
+            distancias.put(codigo, Double.POSITIVE_INFINITY);
+        }
+        distancias.put(codOrigen, 0.0);
+        colaPrioridad.offer(new DistanciaAeropuerto(codOrigen, 0.0));
+
+        while (!colaPrioridad.isEmpty()) {
+            DistanciaAeropuerto actual = colaPrioridad.poll();
+            String codigoActual = actual.codigoIata;
+            if (procesados.contains(codigoActual)) {
+                continue;
+            }
+            if (codigoActual.equals(codDestino)) {
+                break;
+            }
+            procesados.add(codigoActual);
+
+            for (ConexionAerea conexion : adyacencias.get(codigoActual)) {
+                String vecino = conexion.getCodigoDestino();
+                if (procesados.contains(vecino)) {
+                    continue;
+                }
+                double nuevaDistancia = distancias.get(codigoActual) + conexion.getDistanciaKilometros();
+                if (nuevaDistancia < distancias.get(vecino)) {
+                    distancias.put(vecino, nuevaDistancia);
+                    predecesores.put(vecino, codigoActual);
+                    colaPrioridad.offer(new DistanciaAeropuerto(vecino, nuevaDistancia));
+                }
+            }
+        }
+
+        double distanciaFinal = distancias.get(codDestino);
+        if (Double.isInfinite(distanciaFinal) || !predecesores.containsKey(codDestino)) {
+            return ResultadoRuta.noEncontrada(
+                    "No existe una ruta aerea conectada desde " + codOrigen + " hasta " + codDestino + "."
+            );
+        }
+
+        List<String> camino = reconstruirCamino(predecesores, codOrigen, codDestino);
+        return ResultadoRuta.encontrada(camino, distanciaFinal, "Ruta optima por menor distancia (Dijkstra)");
+    }
+
+    private ResultadoRuta validarConsultaRuta(String codOrigen, String codDestino) {
+        if (codOrigen == null || codDestino == null
+                || !aeropuertos.containsKey(codOrigen) || !aeropuertos.containsKey(codDestino)) {
+            return ResultadoRuta.noEncontrada("Uno o ambos aeropuertos no estan registrados en la red.");
+        }
+        if (codOrigen.equals(codDestino)) {
+            return ResultadoRuta.encontrada(List.of(codOrigen), 0.0, "El origen y el destino coinciden.");
+        }
+        return null;
+    }
+
+    private List<String> reconstruirCamino(Map<String, String> predecesores, String origen, String destino) {
+        List<String> camino = new ArrayList<>();
+        String paso = destino;
+        while (paso != null) {
+            camino.add(paso);
+            if (paso.equals(origen)) {
+                break;
+            }
+            paso = predecesores.get(paso);
+        }
+        Collections.reverse(camino);
+        return camino;
+    }
+
+    private double calcularDistanciaCamino(List<String> camino) {
+        double suma = 0.0;
+        for (int i = 0; i < camino.size() - 1; i++) {
+            String u = camino.get(i);
+            String v = camino.get(i + 1);
+            for (ConexionAerea conexion : adyacencias.get(u)) {
+                if (conexion.getCodigoDestino().equals(v)) {
+                    suma += conexion.getDistanciaKilometros();
+                    break;
+                }
+            }
+        }
+        return suma;
+    }
+
+    private static final class DistanciaAeropuerto implements Comparable<DistanciaAeropuerto> {
+        private final String codigoIata;
+        private final double distanciaAcumulada;
+
+        private DistanciaAeropuerto(String codigoIata, double distanciaAcumulada) {
+            this.codigoIata = codigoIata;
+            this.distanciaAcumulada = distanciaAcumulada;
+        }
+
+        @Override
+        public int compareTo(DistanciaAeropuerto otro) {
+            return Double.compare(this.distanciaAcumulada, otro.distanciaAcumulada);
         }
     }
 
