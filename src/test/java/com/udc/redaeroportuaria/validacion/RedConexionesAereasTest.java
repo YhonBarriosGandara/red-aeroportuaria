@@ -59,6 +59,16 @@ class RedConexionesAereasTest {
         assertEquals(4.0, masCorta.getDistanciaTotalKilometros(), 0.0);
     }
 
+    @Test
+    void verificaLaConexionDirectaRespetandoLaDireccion() {
+        RedConexionesAereas red = nuevaRed("A", "B");
+        red.registrarConexion("A", "B", 100);
+
+        assertTrue(red.existeConexionDirecta("A", "B"));
+        assertFalse(red.existeConexionDirecta("B", "A"));
+        assertFalse(red.existeConexionDirecta("A", "NO-REGISTRADO"));
+    }
+
     private RedConexionesAereas nuevaRed(String... codigos) {
         RedConexionesAereas red = new RedConexionesAereas();
         for (String codigo : codigos) {

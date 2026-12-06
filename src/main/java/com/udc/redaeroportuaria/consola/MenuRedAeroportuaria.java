@@ -229,6 +229,7 @@ public class MenuRedAeroportuaria {
         System.out.println("1. Consultar rutas salientes y grados");
         System.out.println("2. Registrar conexion dirigida");
         System.out.println("3. Eliminar conexion dirigida");
+        System.out.println("4. Verificar conexion directa");
         System.out.println("0. Volver");
         Integer opcion = leerEntero("Selecciona una opcion: ");
         if (opcion == null || opcion == 0) {
@@ -238,6 +239,7 @@ public class MenuRedAeroportuaria {
             case 1 -> consultarConexiones();
             case 2 -> registrarConexion();
             case 3 -> eliminarConexion();
+            case 4 -> consultarConexionDirecta();
             default -> System.out.println("Opcion invalida.");
         }
     }
@@ -287,6 +289,24 @@ public class MenuRedAeroportuaria {
         System.out.println(sistema.eliminarConexionAerea(origen, destino)
                 ? "Conexion eliminada."
                 : "No existe esa conexion dirigida.");
+    }
+
+    private void consultarConexionDirecta() {
+        String origen = leerTexto("Aeropuerto de origen: ");
+        String destino = leerTexto("Aeropuerto de destino: ");
+        if (origen == null || destino == null) {
+            return;
+        }
+        Aeropuerto aeropuertoOrigen = sistema.consultarAeropuerto(origen);
+        Aeropuerto aeropuertoDestino = sistema.consultarAeropuerto(destino);
+        if (aeropuertoOrigen == null || aeropuertoDestino == null) {
+            System.out.println("Uno o ambos aeropuertos no estan registrados.");
+            return;
+        }
+        String ruta = aeropuertoOrigen.getCodigoIata() + " -> " + aeropuertoDestino.getCodigoIata();
+        System.out.println(sistema.existeConexionDirecta(origen, destino)
+                ? "Existe conexion directa: " + ruta
+                : "No existe conexion directa: " + ruta);
     }
 
     private void explorarRedAerea() {

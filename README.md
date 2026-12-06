@@ -18,8 +18,8 @@ mvn exec:java
 
 Al iniciar, la aplicacion carga una red de ejemplo y presenta un menu interactivo.
 El menu permite consultar la jerarquia, administrar ubicaciones y aeropuertos,
-gestionar conexiones, ejecutar recorridos BFS/DFS y comparar rutas por menor
-numero de tramos o por distancia.
+gestionar conexiones y verificar si existe una ruta directa, ejecutar recorridos
+BFS/DFS y comparar rutas por menor numero de tramos o por distancia.
 
 Las entradas se leen por linea y se validan antes de ejecutar cada operacion.
 Las modificaciones realizadas desde la consola son en memoria y se pierden al
@@ -55,4 +55,4 @@ Dijkstra encuentra `BAQ -> CTG -> MIA -> JFK` (3 tramos, 3.615 km).
 
 La suite cubre la jerarquia y sus eliminaciones protegidas, limpieza de aristas
 al retirar aeropuertos, recorridos BFS/DFS, rutas optimas, la precarga idempotente
-y el aeropuerto aislado.
+y el aeropuerto aislado. Tambien verifica la direccion de las conexiones directas.
