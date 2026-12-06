@@ -208,4 +208,111 @@ public class SistemaRedAeroportuaria {
     public RedConexionesAereas getConexiones() {
         return conexiones;
     }
+
+    /**
+     * Precarga la red inicial de aeropuertos (34 ubicaciones reales en 5 niveles
+     * y 13 aeropuertos con 23 rutas aereas dirigidas) si el sistema esta vacio.
+     */
+    public void cargarDatosIniciales() {
+        if (contarUbicacionesReales() > 0 || contarAeropuertos() > 0) {
+            return;
+        }
+        cargarUbicacionesIniciales();
+        cargarConexionesIniciales();
+    }
+
+    private void cargarUbicacionesIniciales() {
+        String raiz = ArbolGeograficoAeropuertos.CODIGO_RAIZ;
+
+        // Regiones (Nivel 1)
+        registrarUbicacionGeografica(raiz, "REG-SAM", "America del Sur", TipoUbicacion.REGION);
+        registrarUbicacionGeografica(raiz, "REG-NAM", "America del Norte", TipoUbicacion.REGION);
+        registrarUbicacionGeografica(raiz, "REG-EUR", "Europa", TipoUbicacion.REGION);
+
+        // Paises (Nivel 2)
+        registrarUbicacionGeografica("REG-SAM", "PA-COL", "Colombia", TipoUbicacion.PAIS);
+        registrarUbicacionGeografica("REG-SAM", "PA-PER", "Peru", TipoUbicacion.PAIS);
+        registrarUbicacionGeografica("REG-SAM", "PA-BRA", "Brasil", TipoUbicacion.PAIS);
+        registrarUbicacionGeografica("REG-NAM", "PA-USA", "Estados Unidos", TipoUbicacion.PAIS);
+        registrarUbicacionGeografica("REG-EUR", "PA-ESP", "Espana", TipoUbicacion.PAIS);
+
+        // Ciudades (Nivel 3) y Aeropuertos (Nivel 4)
+        registrarCiudadConAeropuerto("PA-COL", "CIU-BOG", "Bogota", "Colombia",
+                "BOG", "Aeropuerto Internacional El Dorado", true);
+        registrarCiudadConAeropuerto("PA-COL", "CIU-CTG", "Cartagena", "Colombia",
+                "CTG", "Aeropuerto Internacional Rafael Nunez", true);
+        registrarCiudadConAeropuerto("PA-COL", "CIU-MDE", "Medellin", "Colombia",
+                "MDE", "Aeropuerto Internacional Jose Maria Cordova", true);
+        registrarCiudadConAeropuerto("PA-COL", "CIU-CLO", "Cali", "Colombia",
+                "CLO", "Aeropuerto Internacional Alfonso Bonilla Aragon", true);
+        registrarCiudadConAeropuerto("PA-COL", "CIU-BAQ", "Barranquilla", "Colombia",
+                "BAQ", "Aeropuerto Internacional Ernesto Cortissoz", true);
+        registrarCiudadConAeropuerto("PA-COL", "CIU-LET", "Leticia", "Colombia",
+                "LET", "Aeropuerto Alfredo Vasquez Cobo", false);
+
+        registrarCiudadConAeropuerto("PA-PER", "CIU-LIM", "Lima", "Peru",
+                "LIM", "Aeropuerto Internacional Jorge Chavez", true);
+        registrarCiudadConAeropuerto("PA-BRA", "CIU-GRU", "Sao Paulo", "Brasil",
+                "GRU", "Aeropuerto Internacional de Guarulhos", true);
+
+        registrarCiudadConAeropuerto("PA-USA", "CIU-MIA", "Miami", "Estados Unidos",
+                "MIA", "Miami International Airport", true);
+        registrarCiudadConAeropuerto("PA-USA", "CIU-JFK", "Nueva York", "Estados Unidos",
+                "JFK", "John F. Kennedy International Airport", true);
+        registrarCiudadConAeropuerto("PA-USA", "CIU-ATL", "Atlanta", "Estados Unidos",
+                "ATL", "Hartsfield-Jackson Atlanta International Airport", true);
+
+        registrarCiudadConAeropuerto("PA-ESP", "CIU-MAD", "Madrid", "Espana",
+                "MAD", "Aeropuerto Adolfo Suarez Madrid-Barajas", true);
+        registrarCiudadConAeropuerto("PA-ESP", "CIU-BCN", "Barcelona", "Espana",
+                "BCN", "Aeropuerto Josep Tarradellas Barcelona-El Prat", true);
+    }
+
+    private void registrarCiudadConAeropuerto(
+            String codigoPais,
+            String codigoCiudad,
+            String nombreCiudad,
+            String nombrePais,
+            String codigoIata,
+            String nombreAeropuerto,
+            boolean internacional
+    ) {
+        registrarUbicacionGeografica(codigoPais, codigoCiudad, nombreCiudad, TipoUbicacion.CIUDAD);
+        registrarAeropuerto(codigoCiudad, new Aeropuerto(
+                codigoIata,
+                nombreAeropuerto,
+                nombreCiudad,
+                nombrePais,
+                internacional
+        ));
+    }
+
+    private void cargarConexionesIniciales() {
+        registrarConexionAerea("BOG", "CTG", 655);
+        registrarConexionAerea("CTG", "BOG", 655);
+        registrarConexionAerea("BOG", "MDE", 240);
+        registrarConexionAerea("MDE", "BOG", 240);
+        registrarConexionAerea("BOG", "CLO", 285);
+        registrarConexionAerea("CLO", "BOG", 285);
+        registrarConexionAerea("BOG", "BAQ", 700);
+        registrarConexionAerea("BAQ", "BOG", 700);
+        registrarConexionAerea("BAQ", "CTG", 100);
+        registrarConexionAerea("CLO", "MDE", 330);
+        registrarConexionAerea("MDE", "CTG", 465);
+
+        registrarConexionAerea("BOG", "LIM", 1890);
+        registrarConexionAerea("LIM", "BOG", 1890);
+        registrarConexionAerea("BOG", "GRU", 4335);
+        registrarConexionAerea("LIM", "GRU", 3465);
+        registrarConexionAerea("BOG", "JFK", 4000);
+
+        registrarConexionAerea("CTG", "MIA", 1760);
+        registrarConexionAerea("MIA", "CTG", 1760);
+        registrarConexionAerea("MIA", "JFK", 1755);
+        registrarConexionAerea("JFK", "MIA", 1755);
+        registrarConexionAerea("MIA", "ATL", 960);
+
+        registrarConexionAerea("JFK", "MAD", 5765);
+        registrarConexionAerea("MAD", "BCN", 505);
+    }
 }
